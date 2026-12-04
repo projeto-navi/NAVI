@@ -1,0 +1,2 @@
+APK de teste do Navi, gerado do commit 2c734d2 da branch app/testes-ble em 04/12/2026 21:23 (UTC).
+Como instalar: app-android/LEIA-ME.md na branch app/testes-ble.
