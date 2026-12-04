@@ -1,0 +1,49 @@
+/* Navi — tela do modo de testes BLE (APK interno). Usa os tokens e componentes do site (tokens.css, base.css). */
+.tb-faixa-modo {
+  position: sticky; top: 0; z-index: 30;
+  padding: var(--e2) max(var(--e4), env(safe-area-inset-left));
+  background: #5A2A00; color: #FFFFFF; font-size: var(--t-1, 0.9rem);
+}
+.tb-main {
+  max-width: calc(var(--largura-leitura) + 2 * var(--e4));
+  margin: 0 auto;
+  padding: var(--e4) max(var(--e4), env(safe-area-inset-right)) var(--e6, 48px) max(var(--e4), env(safe-area-inset-left));
+}
+.tb-cartao {
+  display: grid; gap: var(--e3); min-width: 0;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-divisor);
+  border-radius: var(--raio-painel);
+  padding: var(--e4);
+}
+.tb-cartao h2 { font-size: var(--t1); line-height: 1.25; }
+.tb-linhas { display: grid; }
+.tb-linhas li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e2); padding: var(--e2) 0; border-bottom: 1px solid var(--cor-divisor); }
+.tb-linhas li:last-child { border-bottom: 0; }
+.tb-ok { color: var(--cor-sucesso, var(--cor-acao)); }
+.tb-erro { color: var(--cor-erro, #B00020); }
+.tb-botoes { display: flex; flex-wrap: wrap; gap: var(--e2); }
+.tb-botoes .btn { white-space: normal; text-align: left; }
+.tb-campo { display: grid; gap: var(--e1, 4px); min-width: 0; }
+.tb-campo input, .tb-campo select, .tb-campo textarea {
+  width: 100%; max-width: 100%; box-sizing: border-box;
+  min-height: var(--alvo); padding: var(--e2) var(--e3);
+  border: 1px solid var(--cor-borda, var(--cor-divisor)); border-radius: var(--raio-controle);
+  background: var(--cor-fundo); color: var(--cor-texto); font: inherit;
+}
+.tb-beacon, .tb-form, .tb-dist { min-inline-size: 0; min-width: 0; display: grid; gap: var(--e3); border: 1px solid var(--cor-divisor); border-radius: var(--raio-controle); padding: var(--e3); }
+.tb-beacon legend, .tb-form legend, .tb-dist legend { font-weight: var(--peso-forte); padding: 0 var(--e1, 4px); }
+.tb-dist { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.tb-id { overflow-wrap: anywhere; }
+.tb-lista { display: grid; gap: var(--e2); }
+.tb-lista li { display: grid; gap: var(--e2); padding: var(--e2) 0; border-bottom: 1px solid var(--cor-divisor); overflow-wrap: anywhere; }
+.tb-ao-vivo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--e2); }
+.tb-vivo { display: grid; gap: var(--e1, 4px); padding: var(--e3); border-radius: var(--raio-controle); border: 2px solid var(--cor-divisor); }
+.tb-vivo b { font-size: var(--t1); }
+.tb-vivo-ok { border-color: var(--cor-acao); }
+.tb-vivo-sem { border-style: dashed; }
+.tb-tabela { overflow-x: auto; }
+.tb-tabela table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+.tb-tabela caption { text-align: left; font-weight: var(--peso-forte); padding-bottom: var(--e2); }
+.tb-tabela th, .tb-tabela td { border: 1px solid var(--cor-divisor); padding: var(--e1, 4px) var(--e2); text-align: left; }
+.tb-detalhes summary { min-height: var(--alvo); display: flex; align-items: center; cursor: pointer; }

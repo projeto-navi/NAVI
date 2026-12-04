@@ -21,6 +21,10 @@ Também dá para rodar na mão: **Actions → APK de teste → Run workflow**.
 3. Permita "instalar apps desconhecidos" para o app que abriu o arquivo. No aviso do Play Protect: **Mais detalhes → Instalar mesmo assim**.
 4. As próximas versões instalam por cima: todas usam a mesma chave de teste.
 
+## Modo de testes BLE (APK interno)
+
+Os arquivos de `modo-testes/` (tela de coleta dos beacons A e B) e o plugin nativo `nativo/NaviArquivosPlugin.java` só entram no APK: `copiar-site` copia o modo de testes por cima do site e `ajustar-android` copia e registra o plugin no `MainActivity`. O site publicado não recebe nada disso. A branch `app/testes-ble` publica o APK em `apk-testes-ble`, sem trocar o `apk-teste`. Operação, protocolo de campo e esquema dos arquivos: `docs/kaizen/ble-testes-roteiro.md`.
+
 ## Chave de teste
 
 `chave-teste/navi-teste.jks`, alias `navi-teste`, senha `navi-teste`. Ela é pública de propósito e serve **só para testes**. Para a Play Store será outra chave, guardada fora do repositório.

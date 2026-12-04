@@ -1,4 +1,5 @@
-// Depois de "npx cap add android": permissões de Bluetooth e localização, chave de teste fixa e ícone.
+// Depois de "npx cap add android": permissões de Bluetooth e localização, chave de teste fixa, plugin nativo do modo
+// de testes BLE (app-android/nativo) e ícone.
 // Uso: node scripts/ajustar-android.mjs [pasta do projeto Android, padrão android/]. Pode rodar mais de uma vez.
 import { existsSync, readFileSync, writeFileSync, readdirSync, copyFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -35,11 +36,55 @@ if (!g.includes('signingConfigs.teste')) {
   writeFileSync(gradle, g);
 }
 
-// 3. Ícone do Navi em todas as densidades (sem o ícone adaptativo padrão do Capacitor).
+// 3. Mini-plugin nativo do modo de testes BLE (seletor de arquivos, dados do aparelho, tela ligada),
+//    registrado no MainActivity. Fica ao lado do MainActivity, no mesmo pacote.
+const java = join(main, 'java');
+const acharMain = d => {
+  for (const e of readdirSync(d, { withFileTypes: true })) {
+    const f = join(d, e.name);
+    if (e.isDirectory()) { const r = acharMain(f); if (r) return r; } else if (e.name === 'MainActivity.java' || e.name === 'MainActivity.kt') return f;
+  }
+  return null;
+};
+const mainActivity = acharMain(exigir(java));
+if (!mainActivity) { console.error('ajustar-android: não encontrei MainActivity.java nem MainActivity.kt.'); process.exit(1); }
+const kotlin = mainActivity.endsWith('.kt');
+const pacote = (readFileSync(mainActivity, 'utf8').match(/^\s*package\s+([\w.]+)\s*;?\s*$/m) || [])[1];
+if (!pacote) { console.error('ajustar-android: MainActivity.java sem a linha "package".'); process.exit(1); }
+const plugin = readFileSync(resolve(app, 'nativo/NaviArquivosPlugin.java'), 'utf8').replace(/^package\s+[\w.]+\s*;/m, `package ${pacote};`);
+writeFileSync(join(dirname(mainActivity), 'NaviArquivosPlugin.java'), plugin);
+writeFileSync(mainActivity, kotlin ? `package ${pacote}
+
+import android.os.Bundle
+import com.getcapacitor.BridgeActivity
+
+class MainActivity : BridgeActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // plugin próprio do Navi (modo de testes BLE): precisa ser registrado antes do super.onCreate
+        registerPlugin(NaviArquivosPlugin::class.java)
+        super.onCreate(savedInstanceState)
+    }
+}
+` : `package ${pacote};
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        // plugin próprio do Navi (modo de testes BLE): precisa ser registrado antes do super.onCreate
+        registerPlugin(NaviArquivosPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
+`);
+
+// 4. Ícone do Navi em todas as densidades (sem o ícone adaptativo padrão do Capacitor).
 const icone = resolve(app, '..', 'site-acessivel/img/icone-192.png');
 const res = join(main, 'res');
 for (const pasta of readdirSync(res).filter(p => /^mipmap-/.test(p))) {
   if (pasta.startsWith('mipmap-anydpi')) { rmSync(join(res, pasta), { recursive: true, force: true }); continue; }
   for (const nome of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) copyFileSync(icone, join(res, pasta, nome));
 }
-console.log('Projeto Android ajustado: permissões, chave de teste e ícone.');
+console.log('Projeto Android ajustado: permissões, chave de teste, plugin do modo de testes e ícone.');

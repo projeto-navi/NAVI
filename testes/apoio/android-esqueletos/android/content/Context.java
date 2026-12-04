@@ -1,0 +1,1 @@
+package android.content; public class Context { public ContentResolver getContentResolver(){return null;} public android.content.pm.ApplicationInfo getApplicationInfo(){return null;} public android.content.pm.PackageManager getPackageManager(){return null;} public String getPackageName(){return null;} }

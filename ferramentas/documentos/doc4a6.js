@@ -265,9 +265,10 @@ const doc5 = [
 
 /* ================= 6. ARQUITETURA E REFERÊNCIAS ================= */
 const doc6 = () => [
-  capa('06', 'Arquitetura e referências', 'Meios que o Navi usa: componentes, tecnologias e fontes', 'descrever a arquitetura do site, o papel de cada componente, como os dados de cada local são preparados e em quais normas, tecnologias e materiais o projeto se baseia.', '1.1 — 27/10/2026'),
+  capa('06', 'Arquitetura e referências', 'Meios que o Navi usa: componentes, tecnologias e fontes', 'descrever a arquitetura do site, o papel de cada componente, como os dados de cada local são preparados e em quais normas, tecnologias e materiais o projeto se baseia.', '1.2 — 04/12/2026'),
   h1('Histórico de versões'),
   ...tabela([0.8, 1.1, 4], ['Versão', 'Data', 'O que mudou'], [
+    ['1.2', '04/12/2026', 'Modo de testes BLE, ferramenta interna do APK de testes (branch app/testes-ble): coleta bruta dos beacons A e B com verdade de campo, exportação pelo seletor de arquivos do Android e análise local em ferramentas/ble. Não cria regra de negócio, não entra no site publicado e não muda a navegação. Se passar a afetar produção, coleta de usuários ou acesso aos dados, volta à governança.'],
     ['1.1', '27/10/2026', 'Marco 1: duas páginas (Rota e Mapa), módulos compartilhados, dados por local com o grafo 1.1, contrato único para os mapas (2D, 3D e local sem planta), nova identidade com três temas, fonte servida pelo próprio site e uso sem internet (PWA). Saem o app.js, os CSS antigos (estilo, soft-ui, mobile) e o Google Fonts.'],
     ['1.0', '26/10/2026', 'Primeira versão.']
   ]),
@@ -328,6 +329,17 @@ const doc6 = () => [
     ['js/qrcodigo.js', 'Codificador de QR Code próprio (ISO/IEC 18004), validado com leitor real']
   ]),
 
+  h2('Modo de testes BLE (só no APK interno de testes)'),
+  p('Ferramenta da equipe para medir alcance, obstáculos e confusão entre andares com os beacons físicos A e B. Fica em app-android/modo-testes e só entra no APK (scripts/copiar-site.mjs); no site publicado js/modo-testes.js diz falso e a tela não existe. Começa desativado: 7 toques em "Versão do app" na tela "Beacons por perto" ativam (atalho, não controle de acesso); "Sair do modo de testes" desativa. Não usa a busca da navegação nem muda a preferência dela. Roteiro e esquema dos arquivos: docs/kaizen/ble-testes-roteiro.md.'),
+  ...tabela([1.7, 2.9], ['Arquivo', 'Responsabilidade'], [
+    ['testes-ble.html, js/pagina-testes-ble.js', 'Tela: cadastro de A e B, sessão, pontos e transições com a verdade de campo, ao vivo, revisão, exportação e reimportação'],
+    ['js/testes-ble-coletor.js', 'Scan contínuo em baixa latência, filtrado pelo UUID de A e B; grava cada anúncio de A e B sem o corte de 0,5 s da navegação; pausas viram eventos; detecta identidade ambígua sem gravar o endereço do rádio'],
+    ['js/testes-ble-nucleo.js', 'Janelas fixas de 5 s, regra "perto de" refeita sobre o bruto, linha de base experimental em modo sombra, resumos, confusão entre andares, transições e CSVs'],
+    ['js/testes-ble-armazem.js, js/testes-ble-zip.js', 'Gravação no aparelho (IndexedDB, em lotes de 1 s) e ZIP sem compressão com conferência de CRC'],
+    ['app-android/nativo/NaviArquivosPlugin.java', 'Plugin nativo próprio: seletor de arquivos do Android com reabertura e SHA-256 do arquivo salvo, dados do aparelho (modelo, Android, target SDK) e tela sempre ligada'],
+    ['ferramentas/ble/analisar.mjs, modelo.js', 'Análise local reproduzível: modelo RSSI(d) = A − 10·n·log10(d) por ambiente, validação com rodadas ou pontos inteiros reservados, atenuação aparente e simulação por zonas, separando medido, ajustado e hipótese']
+  ]),
+
   h1('Como a rota é calculada'),
   ol([
     '**Grafo dos corredores (esquema 1.1):** pontos nos corredores ligados aos vizinhos; escadas rolantes, escadas e elevadores ligam os andares; cada lugar tem uma porta ligada ao corredor. Os ids são estáveis entre versões e os ids antigos dos links continuam valendo como apelidos.',
@@ -363,7 +375,8 @@ const doc6 = () => [
     ['navi-escadas', 'Evitar escadas'],
     ['navi-tema, navi-texto', 'Tema (Claro, Alto contraste, Cores distintas) e tamanho do texto (100% a 200%); navi-contraste, dos sites antigos, ainda é lida'],
     ['navi-vista', 'Última vista do mapa (2D ou 3D)'],
-    ['navi-avisos', 'Avisos de interdição feitos naquele aparelho']
+    ['navi-avisos', 'Avisos de interdição feitos naquele aparelho'],
+    ['navi-modo-testes, navi-testes-ble-cadastro, navi-testes-ble-aberta', 'Só no APK interno: modo de testes BLE ativado, cadastro dos beacons A e B e sessão em andamento. As sessões ficam no IndexedDB "navi-testes-ble" do aparelho até a equipe exportar; nada é enviado, e o endereço (MAC) dos rádios não é gravado']
   ]),
 
   h1('Integrações externas'),

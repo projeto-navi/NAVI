@@ -42,7 +42,8 @@ test.describe('app-android', () => {
 
   test('o workflow também publica o APK na branch apk-teste, só com a versão mais recente', () => {
     const w = ler('.github/workflows/apk.yml');
-    expect(w).toMatch(/git push -f .* apk-teste/);
+    expect(w).toMatch(/git push -f .* "\$DESTINO"/);
+    expect(w).toMatch(/"\$GITHUB_REF_NAME" = "app\/android" \]; then DESTINO=apk-teste/);
   });
 
   test('só a etapa de publicar escreve no repositório; a montagem (que instala pacotes do npm) só lê', () => {
@@ -64,6 +65,24 @@ test.describe('app-android', () => {
     for (const f of ['index.html', 'mapa.html', 'beacons.html', 'js/beacons.js', 'locais/predio-teste/beacons.js']) expect(fs.existsSync(path.join(tmp, f)), f).toBe(true);
   });
 
+  test('copiar-site acrescenta o modo de testes BLE só dentro do app; o site publicado continua sem ele', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'navi-www-'));
+    execFileSync(process.execPath, [path.join(APP, 'scripts/copiar-site.mjs'), tmp]);
+    for (const f of ['testes-ble.html', 'js/testes-ble-nucleo.js', 'js/testes-ble-coletor.js', 'js/testes-ble-zip.js', 'js/testes-ble-armazem.js', 'js/pagina-testes-ble.js', 'css/testes-ble.css'])
+      expect(fs.existsSync(path.join(tmp, f)), f).toBe(true);
+    expect(fs.readFileSync(path.join(tmp, 'js/modo-testes.js'), 'utf8')).toMatch(/NAVI_MODO_TESTES\s*=\s*true/);
+    expect(fs.readFileSync(path.join(RAIZ, 'site-acessivel/js/modo-testes.js'), 'utf8')).toMatch(/NAVI_MODO_TESTES\s*=\s*false/);
+    expect(fs.existsSync(path.join(RAIZ, 'site-acessivel/testes-ble.html'))).toBe(false);
+  });
+
+  test('o workflow monta o APK da branch app/testes-ble e publica em apk-testes-ble, sem trocar o apk-teste', () => {
+    const w = ler('.github/workflows/apk.yml');
+    expect(w).toContain('app/testes-ble');
+    expect(w).toContain('apk-testes-ble');
+    expect(w).toContain('branches: [app/android, app/testes-ble]');
+    expect(w).toContain('else DESTINO=apk-testes-ble');
+  });
+
   test('ajustar-android: permissões sem neverForLocation, chave de teste e ícone', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'navi-android-'));
     const main = path.join(tmp, 'app/src/main');
@@ -73,6 +92,9 @@ test.describe('app-android', () => {
     fs.writeFileSync(path.join(main, 'res/mipmap-hdpi/ic_launcher.png'), 'x');
     fs.writeFileSync(path.join(main, 'AndroidManifest.xml'),
       '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <application android:label="@string/app_name">\n    </application>\n    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>\n');
+    const pastaJava = path.join(main, 'java/br/com/projetonavi/navi');
+    fs.mkdirSync(pastaJava, { recursive: true });
+    fs.writeFileSync(path.join(pastaJava, 'MainActivity.java'), 'package br.com.projetonavi.navi;\n\nimport com.getcapacitor.BridgeActivity;\n\npublic class MainActivity extends BridgeActivity {}\n');
     fs.writeFileSync(path.join(tmp, 'app/build.gradle'),
       "apply plugin: 'com.android.application'\n\nandroid {\n    namespace \"br.com.projetonavi.navi\"\n    buildTypes {\n        release {\n            minifyEnabled false\n        }\n    }\n}\n");
     const rodar = () => execFileSync(process.execPath, [path.join(APP, 'scripts/ajustar-android.mjs'), tmp]);
@@ -92,6 +114,52 @@ test.describe('app-android', () => {
     const icone = fs.readFileSync(path.join(main, 'res/mipmap-hdpi/ic_launcher.png'));
     expect(icone.equals(fs.readFileSync(path.join(RAIZ, 'site-acessivel/img/icone-192.png')))).toBe(true);
     expect(fs.existsSync(path.join(main, 'res/mipmap-hdpi/ic_launcher_round.png'))).toBe(true);
+    // modo de testes BLE: plugin nativo ao lado do MainActivity, registrado uma vez antes do super.onCreate
+    const ma = fs.readFileSync(path.join(pastaJava, 'MainActivity.java'), 'utf8');
+    expect(ma.split('registerPlugin(NaviArquivosPlugin.class)').length - 1).toBe(1);
+    expect(ma.indexOf('registerPlugin(')).toBeLessThan(ma.indexOf('super.onCreate(savedInstanceState)'));
+    const pl = fs.readFileSync(path.join(pastaJava, 'NaviArquivosPlugin.java'), 'utf8');
+    expect(pl).toMatch(/^package br\.com\.projetonavi\.navi;/m);
+    expect(pl).toContain('@CapacitorPlugin(name = "NaviArquivos")');
+    expect(pl).toContain('ACTION_CREATE_DOCUMENT');
+  });
+
+  test('ajustar-android também registra o plugin quando o MainActivity gerado é Kotlin', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'navi-kt-'));
+    const main = path.join(tmp, 'app/src/main');
+    const pasta = path.join(main, 'java/br/com/projetonavi/navi');
+    fs.mkdirSync(pasta, { recursive: true });
+    fs.mkdirSync(path.join(main, 'res'), { recursive: true });
+    fs.writeFileSync(path.join(pasta, 'MainActivity.kt'), 'package br.com.projetonavi.navi\n\nimport com.getcapacitor.BridgeActivity\n\nclass MainActivity : BridgeActivity()\n');
+    fs.writeFileSync(path.join(main, 'AndroidManifest.xml'), '<manifest>\n    <application>\n    </application>\n</manifest>\n');
+    fs.writeFileSync(path.join(tmp, 'app/build.gradle'), 'android {\n    buildTypes {\n    }\n}\n');
+    execFileSync(process.execPath, [path.join(APP, 'scripts/ajustar-android.mjs'), tmp]);
+    const kt = fs.readFileSync(path.join(pasta, 'MainActivity.kt'), 'utf8');
+    expect(kt).toContain('registerPlugin(NaviArquivosPlugin::class.java)');
+    expect(kt.indexOf('registerPlugin(')).toBeLessThan(kt.indexOf('super.onCreate(savedInstanceState)'));
+    expect(fs.readFileSync(path.join(pasta, 'NaviArquivosPlugin.java'), 'utf8')).toMatch(/^package br\.com\.projetonavi\.navi;/m);
+  });
+
+  test('o plugin nativo do modo de testes e o MainActivity gerado compilam (javac contra esqueletos das APIs)', () => {
+    let javac = true;
+    try { execFileSync('javac', ['-version'], { stdio: 'ignore' }); } catch (e) { javac = false; }
+    test.skip(!javac, 'javac não instalado');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'navi-java-'));
+    const main = path.join(tmp, 'app/src/main');
+    const pastaJava = path.join(main, 'java/br/com/projetonavi/navi');
+    fs.mkdirSync(pastaJava, { recursive: true });
+    fs.mkdirSync(path.join(main, 'res'), { recursive: true });
+    fs.writeFileSync(path.join(pastaJava, 'MainActivity.java'), 'package br.com.projetonavi.navi;\n\nimport com.getcapacitor.BridgeActivity;\n\npublic class MainActivity extends BridgeActivity {}\n');
+    fs.writeFileSync(path.join(main, 'AndroidManifest.xml'), '<manifest>\n    <application>\n    </application>\n</manifest>\n');
+    fs.writeFileSync(path.join(tmp, 'app/build.gradle'), 'android {\n    buildTypes {\n    }\n}\n');
+    execFileSync(process.execPath, [path.join(APP, 'scripts/ajustar-android.mjs'), tmp]);
+    const esqueletos = path.join(RAIZ, 'testes/apoio/android-esqueletos');
+    const fontes = [];
+    const andar = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) andar(f); else if (f.endsWith('.java')) fontes.push(f); } };
+    andar(esqueletos);
+    const saida = path.join(tmp, 'classes');
+    execFileSync('javac', ['-d', saida, ...fontes, path.join(pastaJava, 'MainActivity.java'), path.join(pastaJava, 'NaviArquivosPlugin.java')], { stdio: 'pipe' });
+    expect(fs.existsSync(path.join(saida, 'br/com/projetonavi/navi/NaviArquivosPlugin.class'))).toBe(true);
   });
 
   test('a chave de teste abre com a senha navi-teste e tem o alias navi-teste', () => {

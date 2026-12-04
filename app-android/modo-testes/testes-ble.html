@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modo de testes BLE | Navi</title>
+<meta name="description" content="Tela interna do APK de testes do Navi: coleta de dados dos beacons A e B.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B4FA8">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icone-192.png">
+<script>
+(function () { try {
+  var s = localStorage, h = document.documentElement, t = s.getItem('navi-tema'), x = s.getItem('navi-texto');
+  if (t === 'contraste' || t === 'daltonismo') h.classList.add(t);
+  if (['125', '150', '175', '200'].indexOf(x) >= 0) { h.setAttribute('data-texto', x); h.classList.add('texto-grande'); }
+} catch (e) {} })();
+</script>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/testes-ble.css">
+</head>
+<body class="pagina-testes-ble">
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<div class="tb-faixa-modo" role="note"><b>Modo de testes BLE</b> — uso interno da equipe. Não usar com o público. Os dados ficam só neste celular até você exportar.</div>
+<main id="conteudo" class="tb-main pilha" tabindex="-1">
+  <h1>Modo de testes BLE</h1>
+  <div id="tb-tela" class="pilha"><p class="texto-2">Carregando…</p></div>
+</main>
+<div id="anuncio" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script src="js/icones.js"></script>
+<script src="js/versao-app.js" defer></script>
+<script src="js/modo-testes.js" defer></script>
+<script src="js/beacons.js" defer></script>
+<script src="js/testes-ble-zip.js" defer></script>
+<script src="js/testes-ble-nucleo.js" defer></script>
+<script src="js/testes-ble-coletor.js" defer></script>
+<script src="js/testes-ble-armazem.js" defer></script>
+<script src="js/pagina-testes-ble.js" defer></script>
+</body>
+</html>

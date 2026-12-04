@@ -41,12 +41,14 @@
       <div class="beacons-controles">${htmlControles()}</div>
       <p class="texto-2" id="beacons-contagem" role="status"></p>
       <div class="beacons-diagnostico texto-2">
-        <p>Versão do app: ${esc(window.NAVI_VERSAO_APP || 'desconhecida')}</p>
+        <p id="beacons-versao">Versão do app: ${esc(window.NAVI_VERSAO_APP || 'desconhecida')}</p>
+        ${window.NAVI_MODO_TESTES && modoTestesAtivo() ? '<p><a class="btn" href="testes-ble.html">Abrir o modo de testes BLE</a></p>' : ''}
         <p id="beacons-diag"></p>
       </div>
       <ul class="beacons-lista" aria-label="Beacons por perto"></ul>`;
     const c = $('btn-comecar');
     if (c) c.onclick = comecar;
+    vigiarGesto();
     const cp = $('btn-copiar');
     if (cp) cp.onclick = copiar;
     quantos = -1;
@@ -94,6 +96,23 @@
     }
     $('beacons-contagem').textContent = 'Números copiados.';
     anunciar('Números copiados.');
+  }
+
+  // Modo de testes BLE (só no APK interno): 7 toques em "Versão do app" em até 4 s ativam e abrem a tela.
+  // É um atalho para a equipe, não um controle de acesso. No site publicado, NAVI_MODO_TESTES é falso e nada acontece.
+  function modoTestesAtivo() { try { return localStorage.getItem('navi-modo-testes') === '1'; } catch (e) { return false; } }
+  let toques = [];
+  function vigiarGesto() {
+    const v = $('beacons-versao');
+    if (!v || !window.NAVI_MODO_TESTES) return;
+    v.onclick = () => {
+      const t = Date.now();
+      toques = toques.filter(x => t - x < 4000).concat(t);
+      if (toques.length < 7) return;
+      toques = [];
+      try { localStorage.setItem('navi-modo-testes', '1'); } catch (e) { /* bloqueado */ }
+      location.href = 'testes-ble.html';
+    };
   }
 
   render();

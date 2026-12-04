@@ -1,10 +1,12 @@
 # Navi — monta o APK de teste do app Android (Capacitor) e publica como artefato "navi-teste".
+# Branch app/android → branch apk-teste. Branch app/testes-ble (modo de testes BLE) → branch apk-testes-ble,
+# para não trocar o APK que a equipe já usa.
 # Baixar: GitHub → Actions → "APK de teste" → execução mais recente com ✓ → Artifacts → navi-teste.
 name: APK de teste
 
 on:
   push:
-    branches: [app/android]
+    branches: [app/android, app/testes-ble]
     paths:
       - 'app-android/**'
       - 'site-acessivel/**'
@@ -81,14 +83,15 @@ jobs:
           name: navi-teste
           path: apk
 
-      - name: Publicar o APK na branch apk-teste
+      - name: Publicar o APK (app/android → apk-teste; app/testes-ble → apk-testes-ble)
         working-directory: apk
         env:
           TOKEN: ${{ github.token }}
         run: |
-          printf 'APK de teste do Navi, gerado do commit %s da branch app/android em %s (UTC).\nComo instalar: app-android/LEIA-ME.md na branch app/android.\n' "${GITHUB_SHA::7}" "$(date -u '+%d/%m/%Y %H:%M')" > LEIA-ME.txt
-          git init -q -b apk-teste
+          if [ "$GITHUB_REF_NAME" = "app/android" ]; then DESTINO=apk-teste; else DESTINO=apk-testes-ble; fi
+          printf 'APK de teste do Navi, gerado do commit %s da branch %s em %s (UTC).\nComo instalar: app-android/LEIA-ME.md na branch %s.\n' "${GITHUB_SHA::7}" "$GITHUB_REF_NAME" "$(date -u '+%d/%m/%Y %H:%M')" "$GITHUB_REF_NAME" > LEIA-ME.txt
+          git init -q -b "$DESTINO"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add . && git commit -q -m "APK de teste ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk-teste
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$DESTINO"

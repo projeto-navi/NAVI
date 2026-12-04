@@ -1,0 +1,1 @@
+package android.content; public class Intent { public static final String ACTION_CREATE_DOCUMENT="a",CATEGORY_OPENABLE="b",EXTRA_TITLE="c"; public Intent(String a){} public Intent addCategory(String c){return this;} public Intent setType(String t){return this;} public Intent putExtra(String k,String v){return this;} public android.net.Uri getData(){return null;} }

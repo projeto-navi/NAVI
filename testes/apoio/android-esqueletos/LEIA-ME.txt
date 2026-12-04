@@ -1,0 +1,4 @@
+Esqueletos mínimos das APIs do Android e do Capacitor usadas por app-android/nativo/NaviArquivosPlugin.java.
+Servem só para o teste testes/dados/app-android.spec.js conferir com o javac, sem o Android SDK, que o plugin e o
+MainActivity gerado por ajustar-android.mjs compilam (sintaxe, nomes e tipos). Não entram no app.
+A compilação de verdade, contra o Capacitor real, acontece no GitHub Actions (assembleDebug).
