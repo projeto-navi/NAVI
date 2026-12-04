@@ -47,3 +47,7 @@
 .tb-tabela caption { text-align: left; font-weight: var(--peso-forte); padding-bottom: var(--e2); }
 .tb-tabela th, .tb-tabela td { border: 1px solid var(--cor-divisor); padding: var(--e1, 4px) var(--e2); text-align: left; }
 .tb-detalhes summary { min-height: var(--alvo); display: flex; align-items: center; cursor: pointer; }
+.tb-pacote { display: grid; gap: var(--e2); padding: var(--e3); border: 2px solid var(--cor-divisor); border-radius: var(--raio-controle); overflow-wrap: anywhere; }
+.tb-pacote code, .tb-pacote textarea { font-family: ui-monospace, monospace; font-size: 0.85em; overflow-wrap: anywhere; }
+.tb-resultado { padding: var(--e3); border: 2px solid var(--cor-acao); border-radius: var(--raio-controle); overflow-wrap: anywhere; }
+.tb-passos { display: grid; gap: var(--e1, 4px); padding-left: 1.4em; }

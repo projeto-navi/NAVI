@@ -23,7 +23,7 @@ Também dá para rodar na mão: **Actions → APK de teste → Run workflow**.
 
 ## Modo de testes BLE (APK interno)
 
-Os arquivos de `modo-testes/` (tela de coleta dos beacons A e B) e o plugin nativo `nativo/NaviArquivosPlugin.java` só entram no APK: `copiar-site` copia o modo de testes por cima do site e `ajustar-android` copia e registra o plugin no `MainActivity`. O site publicado não recebe nada disso. A branch `app/testes-ble` publica o APK em `apk-testes-ble`, sem trocar o `apk-teste`. Operação, protocolo de campo e esquema dos arquivos: `docs/kaizen/ble-testes-roteiro.md`.
+Os arquivos de `modo-testes/` (tela de coleta dos beacons A e B) e o plugin nativo `nativo/NaviArquivosPlugin.java` só entram no APK: `copiar-site` copia o modo de testes por cima do site e `ajustar-android` copia e registra o plugin no `MainActivity`. O site publicado não recebe nada disso. A branch `app/testes-ble` publica o APK em `apk-testes-ble`, sem trocar o `apk-teste`. Gravação durável no aparelho (IndexedDB versão 2, só acrescenta; migração sem apagar), recuperação de sessão interrompida, backup ZIP com manifesto e SHA-256, conferência de cópias, restauração verificada e CSVs para a planilha Google: `js/testes-ble-armazem.js` e `js/testes-ble-backup.js`. Operação, protocolo de campo, backup, restauração em outro celular e esquema dos arquivos: `docs/kaizen/ble-testes-roteiro.md`.
 
 ## Chave de teste
 

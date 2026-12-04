@@ -7,7 +7,8 @@
   'use strict';
   const NB = raiz.NaviBeacons || (typeof require === 'function' ? require('../../../site-acessivel/js/beacons.js') : null);
 
-  const ESQUEMA = 'navi-ble-testes/1';
+  const ESQUEMA = 'navi-ble-testes/2';          // sessões novas: estado, lacunas e contagens seladas
+  const ESQUEMAS_ACEITOS = ['navi-ble-testes/1', 'navi-ble-testes/2'];
   const ND = 'nao_disponivel';     // o Android, o plugin ou o hardware não expõem esse dado
   const NI = 'nao_informado';      // o operador não preencheu
   const SEM = 'sem_deteccao';      // nenhuma amostra no período: não há valor a calcular
@@ -430,17 +431,17 @@
     ];
   }
 
-  /** Reabre um pacote: [{nome, texto}] → dados. */
+  /** Reabre um pacote do formato 1 (legado, sem manifesto): [{nome, texto}] → dados. Só para revisar. */
   function lerPacote(arquivos) {
     const a = (arquivos || []).find(x => x.nome === 'dados.json');
     if (!a) throw new Error('O pacote não tem dados.json: não é um pacote do modo de testes.');
     let d;
     try { d = JSON.parse(a.texto); } catch (e) { throw new Error('dados.json ilegível.'); }
-    if (!d || d.esquema !== ESQUEMA) throw new Error('Este arquivo não é um pacote do modo de testes BLE (esquema diferente).');
+    if (!d || !ESQUEMAS_ACEITOS.includes(d.esquema)) throw new Error('Este arquivo não é um pacote do modo de testes BLE (esquema diferente).');
     for (const k of ['sessao', 'beacons', 'pontos', 'amostras', 'eventos']) if (!d[k]) throw new Error(`dados.json sem "${k}".`);
     return d;
   }
 
-  const api = { ESQUEMA, ND, NI, SEM, LINHA_BASE_PADRAO, CORTE_NAVEGACAO_MS, quantil, mediana, desvioPadrao, identidade, validarCadastro, cadastrados, analisar, arquivosCSV, pacote, lerPacote, celula };
+  const api = { ESQUEMA, ESQUEMAS_ACEITOS, ND, NI, SEM, LINHA_BASE_PADRAO, CORTE_NAVEGACAO_MS, quantil, mediana, desvioPadrao, identidade, validarCadastro, cadastrados, analisar, arquivosCSV, pacote, lerPacote, celula };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NaviBleTestes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

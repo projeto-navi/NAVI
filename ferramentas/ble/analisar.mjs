@@ -13,6 +13,7 @@ import { resolve } from 'node:path';
 const require = createRequire(import.meta.url);
 const Z = require('../../app-android/modo-testes/js/testes-ble-zip.js');
 const T = require('../../app-android/modo-testes/js/testes-ble-nucleo.js');
+const B = require('../../app-android/modo-testes/js/testes-ble-backup.js');
 const M = require('./modelo.js');
 
 const args = process.argv.slice(2);
@@ -20,7 +21,14 @@ const opc = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => a.s
 const zips = args.filter(a => !a.startsWith('--'));
 if (!zips.length) { console.error('Uso: node ferramentas/ble/analisar.mjs pacote.zip [...] [--saida=pasta] [--planta=planta.json]'); process.exit(1); }
 
-const pacotes = zips.map(f => T.lerPacote(Z.deszipar(new Uint8Array(readFileSync(f))).map(a => ({ nome: a.nome, texto: Z.deUtf8(a.dados) }))));
+// Backup (formato com manifesto): só entra se passar na conferência completa. Formato antigo (dados.json): aceito para análise.
+const pacotes = [];
+for (const f of zips) {
+  const v = await B.validarPacote(new Uint8Array(readFileSync(f)));
+  if (v.ok || (v.legado && v.dados)) { pacotes.push(v.dados); if (v.legado) console.error(`${f}: formato antigo, sem manifesto (analisado mesmo assim).`); continue; }
+  console.error(`${f}: não passou na conferência:\n  ${v.erros.join('\n  ')}`);
+  process.exit(2);
+}
 const rel = M.analisarPacotes(pacotes, opc.margens ? { margens: opc.margens.split(',').map(Number) } : {});
 const saida = resolve(opc.saida || 'analise-ble');
 mkdirSync(saida, { recursive: true });

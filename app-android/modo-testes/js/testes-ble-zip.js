@@ -54,23 +54,52 @@
     return saida;
   }
 
-  /** Lê um ZIP feito por zipar() (ou outro ZIP sem compressão). Confere o CRC de cada arquivo. */
-  function deszipar(bytes) {
+  // O ZIP de entrada é tratado como NÃO confiável: limites de tamanho e de entradas, nomes sem pastas perigosas,
+  // posições conferidas antes de ler e CRC de cada arquivo. Só aceita "stored" (sem compressão): não há bomba de descompressão.
+  const LIMITES_PADRAO = { bytesZip: 200 * 1024 * 1024, entradas: 64, bytesDescompactados: 400 * 1024 * 1024, nome: 120 };
+  const NOME_SEGURO = /^[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*(\/[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*)?$/;
+  function nomeSeguro(nome, max) {
+    return typeof nome === 'string' && nome.length > 0 && nome.length <= max && NOME_SEGURO.test(nome) && !nome.split('/').some(p => p === '.' || p === '..');
+  }
+
+  /** Lê um ZIP feito por zipar() (ou outro ZIP sem compressão). Confere limites, nomes, posições e o CRC de cada arquivo. */
+  function deszipar(bytes, limites = {}) {
+    const L = { ...LIMITES_PADRAO, ...limites };
+    if (!bytes || !bytes.length) throw new Error('Arquivo vazio.');
+    if (bytes.length > L.bytesZip) throw new Error(`Arquivo grande demais (${bytes.length} bytes; limite ${L.bytesZip}).`);
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const dentro = (ini, tam) => ini >= 0 && tam >= 0 && ini + tam <= bytes.length;
     let fim = -1;
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65535); i--) if (v.getUint32(i, true) === 0x06054b50) { fim = i; break; }
-    if (fim < 0) throw new Error('Arquivo não é um ZIP válido.');
+    if (fim < 0) throw new Error('Arquivo não é um ZIP válido (pode estar truncado).');
     const n = v.getUint16(fim + 10, true);
+    if (n > L.entradas) throw new Error(`ZIP com ${n} arquivos (limite ${L.entradas}).`);
+    const tamCentral = v.getUint32(fim + 12, true);
     let p = v.getUint32(fim + 16, true);
-    const saida = [];
+    const inicioCentral = p;
+    if (!dentro(p, tamCentral) || p + tamCentral > fim) throw new Error('Índice do ZIP fora do arquivo (truncado ou adulterado).');
+    const saida = [], vistos = new Set();
+    let total = 0;
     for (let k = 0; k < n; k++) {
-      if (v.getUint32(p, true) !== 0x02014b50) throw new Error('Índice do ZIP corrompido.');
-      const metodo = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), tam = v.getUint32(p + 20, true);
+      if (!dentro(p, 46) || v.getUint32(p, true) !== 0x02014b50) throw new Error('Índice do ZIP corrompido.');
+      const flags = v.getUint16(p + 8, true), metodo = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true);
+      const tam = v.getUint32(p + 20, true), tamReal = v.getUint32(p + 24, true);
       const lnome = v.getUint16(p + 28, true), lextra = v.getUint16(p + 30, true), lcom = v.getUint16(p + 32, true);
       const off = v.getUint32(p + 42, true);
-      const nome = deUtf8(bytes.subarray(p + 46, p + 46 + lnome));
+      if (!dentro(p + 46, lnome)) throw new Error('Índice do ZIP corrompido.');
+      let nome;
+      try { nome = deUtf8(bytes.subarray(p + 46, p + 46 + lnome)); } catch (e) { throw new Error('Nome de arquivo inválido dentro do ZIP.'); }
+      if (!nomeSeguro(nome, L.nome)) throw new Error(`Nome de arquivo não permitido dentro do ZIP: "${nome.slice(0, 60)}".`);
+      if (vistos.has(nome)) throw new Error(`Arquivo repetido dentro do ZIP: ${nome}.`);
+      vistos.add(nome);
+      if (flags & 1) throw new Error(`O arquivo ${nome} está criptografado.`);
       if (metodo !== 0) throw new Error(`O arquivo ${nome} está comprimido; só ZIPs sem compressão são aceitos.`);
+      if (tam !== tamReal) throw new Error(`Tamanhos incoerentes em ${nome}.`);
+      total += tam;
+      if (total > L.bytesDescompactados) throw new Error('Conteúdo do ZIP grande demais.');
+      if (!dentro(off, 30) || v.getUint32(off, true) !== 0x04034b50) throw new Error(`Cabeçalho de ${nome} fora do lugar (truncado ou adulterado).`);
       const ini = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+      if (!dentro(ini, tam) || ini + tam > inicioCentral) throw new Error(`O arquivo ${nome} passa do fim dos dados (truncado ou adulterado).`);
       const dados = bytes.slice(ini, ini + tam);
       if (crc32(dados) !== crc) throw new Error(`O arquivo ${nome} está corrompido (CRC não confere).`);
       saida.push({ nome, dados });
@@ -79,6 +108,6 @@
     return saida;
   }
 
-  const api = { zipar, deszipar, crc32, utf8, deUtf8 };
+  const api = { zipar, deszipar, crc32, utf8, deUtf8, nomeSeguro, LIMITES_PADRAO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NaviZip = api;
 })(typeof window !== 'undefined' ? window : globalThis);
