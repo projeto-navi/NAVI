@@ -72,7 +72,7 @@ Celular na mão / no bolso; corpo entre beacon e celular; outro modelo de Androi
 - [ ] APK da branch `apk-testes-ble` instalado; "Versão do app" anotada
 - [ ] Bluetooth e localização ligados; permissão "Dispositivos por perto" e "Localização" concedidas
 - [ ] Trena, etiquetas A e B, fita para marcar pontos no chão, celular carregado
-- [ ] A e B cadastrados **um por vez**; os dois juntos com identidades diferentes
+- [ ] A e B cadastrados **um por vez**; os dois juntos com identidades diferentes (com um beacon só, a sessão coleta só ele)
 - [ ] Andar, posição e altura de A e B preenchidos; potência/intervalo só se conhecidos
 - [ ] Controle com beacons desligados feito (0 detecções esperadas)
 - [ ] 30 s por ponto, 3 rodadas, ordem alternada; nova rodada anotada a cada mudança de montagem ou bateria

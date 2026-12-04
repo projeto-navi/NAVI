@@ -43,8 +43,16 @@ test.describe('cadastro de A e B', () => {
     const r = T.validarCadastro([A, { ...B, minor: 1 }]);
     expect(r.erros.join(' ')).toMatch(/A e B têm a mesma identidade/);
   });
-  test('falta de um beacon é erro', () => {
-    expect(T.validarCadastro([A]).erros.join(' ')).toMatch(/Cadastre o beacon B/);
+  test('com um beacon só, a sessão pode começar: o outro vira aviso, não erro', () => {
+    const r = T.validarCadastro([A, { id: 'B', formato: 'ibeacon' }]);
+    expect(r.erros).toEqual([]);
+    expect(r.avisos.join(' ')).toMatch(/Beacon B sem identidade: a sessão vai coletar só o A/);
+    expect(T.cadastrados([A, { id: 'B', formato: 'ibeacon' }]).map(b => b.id)).toEqual(['A']);
+  });
+  test('sem nenhum beacon com identidade é erro, sem acusar "mesma identidade"', () => {
+    const r = T.validarCadastro([{ id: 'A', formato: 'ibeacon' }, { id: 'B', formato: 'ibeacon' }]);
+    expect(r.erros.join(' ')).toMatch(/Cadastre pelo menos um beacon/);
+    expect(r.erros.join(' ')).not.toMatch(/mesma identidade/);
   });
 });
 

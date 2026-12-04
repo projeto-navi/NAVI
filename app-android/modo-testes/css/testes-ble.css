@@ -1,7 +1,7 @@
 /* Navi — tela do modo de testes BLE (APK interno). Usa os tokens e componentes do site (tokens.css, base.css). */
 .tb-faixa-modo {
   position: sticky; top: 0; z-index: 30;
-  padding: var(--e2) max(var(--e4), env(safe-area-inset-left));
+  padding: calc(var(--e2) + env(safe-area-inset-top)) max(var(--e4), env(safe-area-inset-right)) var(--e2) max(var(--e4), env(safe-area-inset-left));
   background: #5A2A00; color: #FFFFFF; font-size: var(--t-1, 0.9rem);
 }
 .tb-main {

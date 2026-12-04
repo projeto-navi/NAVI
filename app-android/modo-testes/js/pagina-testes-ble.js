@@ -117,7 +117,7 @@
         tela_sempre_ligada: 'nao_disponivel', armazenamento: armazem.persistente ? 'IndexedDB no aparelho' : 'só memória (sem IndexedDB)',
         bloqueios: []
       },
-      beacons: JSON.parse(JSON.stringify(st.cadastro)),
+      beacons: JSON.parse(JSON.stringify(T.cadastrados(st.cadastro))), // só quem tem identidade (um beacon só também vale)
       rodadas: [{ id: 'R1', inicio_mono_ms: 0, inicio_utc_ms: Date.now(), observacoes: txt($('tb-obs-rodada') && $('tb-obs-rodada').value) || null }],
       pontos: [], amostras: [], eventos: []
     };
@@ -375,7 +375,7 @@
       <div id="tb-descobertos"></div>
       ${st.cadastro.map(htmlBeaconCadastro).join('')}
       <button type="button" class="btn" data-acao="salvar-cadastro">Salvar dados de A e B</button>
-      ${v.erros.length ? `<div class="faixa-aviso" role="alert"><p>${v.erros.map(esc).join('<br>')}</p></div>` : '<p class="tb-ok">A e B têm identidades diferentes.</p>'}
+      ${v.erros.length ? `<div class="faixa-aviso" role="alert"><p>${v.erros.map(esc).join('<br>')}</p></div>` : (T.cadastrados(st.cadastro).length === 2 ? '<p class="tb-ok">A e B têm identidades diferentes.</p>' : '')}
       ${v.avisos.length ? `<p class="texto-2">${v.avisos.map(esc).join('<br>')}</p>` : ''}
       <details class="tb-detalhes"><summary>Os beacons não aparecem? Diagnóstico de outros formatos</summary>
         <p class="texto-2">Procura por 10 s <b>sem filtro</b> e mostra só aparelhos bem perto (sinal acima de −65 dBm), sem gravar nada. Use com só um beacon ligado e perto do celular, para ver se ele anuncia em outro formato (ex.: Eddystone). Em celulares mais simples pode pesar.</p>

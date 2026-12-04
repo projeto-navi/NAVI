@@ -198,3 +198,23 @@ test('se o app fecha no meio da sessão, nada gravado se perde e a sessão pode 
   expect(p1.fim_mono_ms).toBeGreaterThanOrEqual(Math.round(ultimaAntes));
   expect(await page.evaluate(() => window.__testesBle.st.revisao.analise.resumoPontos.find(r => r.id_beacon === 'A').n_amostras)).toBe(4);
 });
+
+test('com um beacon só: cadastra A, inicia a sessão e coleta só o A', async ({ page }) => {
+  const arm = await comoNoApk(page, { ativo: true });
+  await N.abrir(page, { caminho: 'testes-ble.html', armazenamento: arm });
+  await expect(page.getByText('A e B têm a mesma identidade')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Procurar beacons' }).click();
+  await ble(page).emitir(1, -58);
+  await page.getByRole('button', { name: 'Usar como A' }).click();
+  await page.getByRole('button', { name: 'Parar de procurar' }).click();
+  await expect(page.getByText(/Beacon B sem identidade: a sessão vai coletar só o A/)).toBeVisible();
+  await page.getByRole('button', { name: 'Iniciar sessão' }).click();
+  await expect(page.getByRole('heading', { name: /^Sessão S/ })).toBeVisible();
+  const pedido = await page.evaluate(() => window.__bleFalso.chamadas.filter(c => c.nome === 'requestLEScan').slice(-1)[0].arg);
+  expect(pedido.manufacturerData).toEqual([{ companyIdentifier: 76, dataPrefix: '0215FDA50693A4E24FB1AFCFC6EB07647825' }]);
+  await page.getByRole('button', { name: 'Marcar início do ponto' }).click();
+  await ble(page).emitir(1, -60); await ble(page).emitir(2, -60);
+  await expect(page.locator('#tb-ponto-atual')).toContainText('A: 1 amostras');
+  await expect(page.locator('#tb-ao-vivo .tb-vivo')).toHaveCount(1);
+  await N.semRolagemLateral(page);
+});

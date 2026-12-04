@@ -38,18 +38,23 @@
     if ((b.formato || 'ibeacon') === 'ibeacon') return `ibeacon:${texto(b.uuid).toUpperCase()}:${b.major}:${b.minor}`;
     return `${b.formato}:${texto(b.chave)}`;
   }
+  const temIdentidade = b => !!b && ((b.formato || 'ibeacon') === 'ibeacon'
+    ? /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i.test(texto(b.uuid)) && Number.isInteger(b.major) && Number.isInteger(b.minor)
+    : !!texto(b.chave));
+  /** Só os beacons com identidade completa entram na sessão (dá para testar com um beacon só). */
+  const cadastrados = beacons => (beacons || []).filter(temIdentidade);
   function validarCadastro(beacons) {
     const erros = [], avisos = [];
     const por = id => (beacons || []).find(b => b && b.id === id);
+    const ok = cadastrados(beacons);
+    if (!ok.length) erros.push('Cadastre pelo menos um beacon: ligue só ele, toque em "Procurar beacons" e escolha "Usar como A".');
     for (const id of ['A', 'B']) {
       const b = por(id);
-      if (!b) { erros.push(`Cadastre o beacon ${id}.`); continue; }
-      if ((b.formato || 'ibeacon') === 'ibeacon' && !(/^[0-9A-F-]{36}$/i.test(texto(b.uuid)) && Number.isInteger(b.major) && Number.isInteger(b.minor)))
-        erros.push(`Beacon ${id}: identidade incompleta (UUID, major e minor).`);
+      if (!temIdentidade(b)) { if (ok.length) avisos.push(`Beacon ${id} sem identidade: a sessão vai coletar só o ${ok.map(x => x.id).join(' e ')}.`); continue; }
       if (!texto(b.andar)) avisos.push(`Beacon ${id}: andar onde está instalado não informado (a análise de andares fica sem esse beacon).`);
     }
     const a = por('A'), b = por('B');
-    if (a && b && identidade(a) === identidade(b)) erros.push('A e B têm a mesma identidade (UUID, major e minor). Não dá para distingui-los: a rodada fica bloqueada até reconfigurar uma unidade.');
+    if (temIdentidade(a) && temIdentidade(b) && identidade(a) === identidade(b)) erros.push('A e B têm a mesma identidade (UUID, major e minor). Não dá para distingui-los: a rodada fica bloqueada até reconfigurar uma unidade.');
     return { erros, avisos };
   }
 
@@ -436,6 +441,6 @@
     return d;
   }
 
-  const api = { ESQUEMA, ND, NI, SEM, LINHA_BASE_PADRAO, CORTE_NAVEGACAO_MS, quantil, mediana, desvioPadrao, identidade, validarCadastro, analisar, arquivosCSV, pacote, lerPacote, celula };
+  const api = { ESQUEMA, ND, NI, SEM, LINHA_BASE_PADRAO, CORTE_NAVEGACAO_MS, quantil, mediana, desvioPadrao, identidade, validarCadastro, cadastrados, analisar, arquivosCSV, pacote, lerPacote, celula };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NaviBleTestes = api;
 })(typeof window !== 'undefined' ? window : globalThis);
